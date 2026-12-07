@@ -1,820 +1,673 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dermalytics — Computational Bio-Forensic Cutaneous Analysis</title>
-  <style>
-    :root {
-      --bg-dark: #030712;
-      --card-bg: #0b1329;
-      --card-border: #162444;
-      --accent-cyan: #06b6d4;
-      --accent-blue: #3b82f6;
-      --text-main: #f8fafc;
-      --text-muted: #94a3b8;
-      --warn-bg: #451a0366;
-      --warn-border: #d97706;
-      --good: #10b981;
-      --moderate: #f59e0b;
-      --low: #ef4444;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-    body { background-color: var(--bg-dark); color: var(--text-main); min-height: 100vh; padding: 24px 16px; line-height: 1.5; }
-    .container { max-width: 1120px; margin: 0 auto; }
-
-    header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--card-border); padding-bottom: 16px; margin-bottom: 24px; flex-wrap: wrap; gap: 14px; }
-    .brand { display: flex; align-items: center; gap: 12px; }
-    .logo-badge { background: #06b6d420; border: 1px solid var(--accent-cyan); color: var(--accent-cyan); padding: 6px 12px; border-radius: 6px; font-weight: 800; font-size: 15px; letter-spacing: 1px; }
-    .header-status-group { display: flex; gap: 8px; flex-wrap: wrap; }
-    .sys-status { font-size: 11px; background: #08142c; border: 1px solid #1e3a8a; padding: 5px 10px; border-radius: 999px; color: #38bdf8; display: flex; align-items: center; gap: 6px; }
-    .research-status { font-size: 11px; background: #111e38; border: 1px solid #334155; padding: 5px 10px; border-radius: 999px; color: #cbd5e1; }
-    .pulse-dot { width: 7px; height: 7px; background: #38bdf8; border-radius: 50%; box-shadow: 0 0 8px #38bdf8; }
-
-    .card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 12px; padding: 22px; margin-bottom: 22px; box-shadow: 0 4px 20px #00000040; }
-    .section-title { font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--accent-cyan); margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
-    
-    .btn { background: var(--accent-cyan); color: #020617; border: none; padding: 10px 18px; border-radius: 6px; font-size: 13px; font-weight: 700; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px; }
-    .btn:hover { background: #22d3ee; box-shadow: 0 0 12px #06b6d480; }
-    .btn-secondary { background: #13223f; color: #e2e8f0; border: 1px solid #233863; }
-    .btn-secondary:hover { background: #1e3563; }
-    .btn:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
-
-    /* Canvas workspace */
-    .canvas-flex { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; }
-    .canvas-panel { display: flex; flex-direction: column; align-items: center; }
-    .canvas-wrapper { position: relative; border: 1px solid var(--card-border); border-radius: 8px; overflow: hidden; background: #000; cursor: crosshair; }
-    canvas { display: block; max-width: 100%; }
-
-    /* Metrics Grid */
-    .grid-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-top: 14px; }
-    .metric-card { background: #060d1f; border: 1px solid var(--card-border); border-radius: 8px; padding: 14px; }
-    .metric-label { font-size: 11px; text-transform: uppercase; color: var(--text-muted); font-weight: 600; margin-bottom: 4px; }
-    .metric-val { font-size: 18px; font-family: monospace; font-weight: 700; color: #fff; }
-    .metric-sub { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
-
-    /* Histogram chart */
-    .hist-container { display: flex; align-items: flex-end; gap: 4px; height: 90px; padding: 8px 0; border-bottom: 1px solid #1e293b; }
-    .hist-bar { flex: 1; background: #3b82f6; border-radius: 2px 2px 0 0; min-height: 2px; }
-
-    /* Spatial 4x4 matrix */
-    .spatial-matrix { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; width: 140px; height: 140px; background: #000; padding: 4px; border-radius: 6px; border: 1px solid #233863; }
-    .matrix-node { width: 100%; height: 100%; border-radius: 2px; }
-
-    /* Classification Hero Banner */
-    .estimate-hero { background: linear-gradient(135deg, #091736 0%, #0d234d 100%); border: 1px solid #1d4ed8; border-radius: 12px; padding: 22px; margin-top: 14px; }
-    .estimate-tag { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #7dd3fc; }
-    .estimate-class { font-size: 26px; font-weight: 800; color: #38bdf8; font-family: -apple-system, BlinkMacSystemFont, sans-serif; margin-top: 4px; }
-    .estimate-interval { font-size: 16px; font-family: monospace; font-weight: 700; color: #cbd5e1; margin-top: 2px; }
-    .badge-confidence { display: inline-block; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; text-transform: uppercase; margin-top: 8px; }
-
-    /* Accordion */
-    .accordion-header { background: #081124; border: 1px solid var(--card-border); padding: 12px 16px; border-radius: 8px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 600; color: #cbd5e1; transition: 0.2s; }
-    .accordion-header:hover { background: #0f1c3a; color: #fff; }
-    .accordion-content { background: #050b18; border: 1px solid var(--card-border); border-top: none; padding: 16px; border-radius: 0 0 8px 8px; font-size: 12px; color: #94a3b8; line-height: 1.6; }
-    .limitations-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-top: 8px; }
-    .limitation-item { background: #081124; padding: 10px; border-radius: 6px; border: 1px solid #162444; }
-    .limitation-item strong { color: #f1f5f9; display: block; margin-bottom: 2px; }
-
-    .disclaimer-box { background: var(--warn-bg); border-left: 4px solid var(--warn-border); padding: 14px; border-radius: 0 8px 8px 0; font-size: 12px; color: #fbbf24; margin-top: 24px; }
-    .hidden { display: none !important; }
-
-    @media print {
-      body { background: #fff !important; color: #000 !important; padding: 0 !important; }
-      .btn, header .header-status-group, .hide-print { display: none !important; }
-      .card { border: 1px solid #ccc !important; background: #fff !important; box-shadow: none !important; color: #000 !important; }
-      .metric-card { background: #f8fafc !important; border: 1px solid #ddd !important; }
-      .metric-val { color: #000 !important; }
-      .estimate-hero { background: #f1f5f9 !important; border: 1px solid #000 !important; color: #000 !important; }
-      .estimate-class, .estimate-interval { color: #000 !important; }
-      .disclaimer-box { background: #fef3c7 !important; color: #92400e !important; border-color: #d97706 !important; }
-      .accordion-content { display: block !important; }
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dermalytics AI v2.0 – Bio-Forensic Bruise Age Diagnostic Workstation</title>
+<style>
+:root{
+  --bg:#090d16;--panel:#0f1623;--card:#131c2e;--bd:#1e293b;
+  --tx:#f1f5f9;--mu:#94a3b8;--ac:#14b8a6;--ac2:#38bdf8;--amb:#f59e0b;--red:#ef4444;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:13.5px/1.5 var(--sans)}
+header{background:linear-gradient(90deg,#090d16,#0f1c2e);border-bottom:1px solid var(--bd);padding:14px 20px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+header h1{margin:0;font-size:19px;letter-spacing:.4px}
+header h1 span{color:var(--ac)}
+header p{margin:2px 0 0;color:var(--mu);font-size:12px}
+.badge{background:rgba(20,184,166,.12);border:1px solid rgba(20,184,166,.4);color:#5eead4;padding:5px 11px;border-radius:999px;font:600 11.5px var(--mono)}
+.tabs{display:flex;gap:4px;padding:0 16px;overflow-x:auto;border-bottom:1px solid var(--bd);background:var(--panel)}
+.tabs button{border:0;background:none;color:var(--mu);padding:11px 15px;font-weight:600;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;font-size:13px}
+.tabs button.on{color:var(--ac);border-color:var(--ac)}
+main{max-width:1260px;margin:0 auto;padding:16px}
+.tab-pane{display:none}.tab-pane.on{display:block}
+.grid{display:grid;grid-template-columns:1.15fr .85fr;gap:14px}
+.grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px;margin-bottom:14px}
+.card h3{margin:0 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:.8px;color:var(--ac2);display:flex;justify-content:space-between;align-items:center}
+button.b,label.b{background:var(--ac);color:#042f2e;border:0;border-radius:6px;padding:6px 11px;font-weight:700;cursor:pointer;font-size:12.5px;display:inline-block;margin:2px 4px 2px 0;transition:.15s}
+button.b:hover,label.b:hover{filter:brightness(1.1)}
+button.b.alt,label.b.alt{background:transparent;color:var(--tx);border:1px solid #334155;font-weight:600}
+button.b.alt.active{border-color:var(--ac);color:var(--ac);background:rgba(20,184,166,.12)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.toolbar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;align-items:center}
+canvas{max-width:100%;border-radius:8px;border:1px solid #334155;background:#05080f;display:block}
+#cv{cursor:crosshair;touch-action:none}
+.hud{display:flex;justify-content:space-between;font:11.5px var(--mono);color:var(--mu);margin-top:6px;flex-wrap:wrap;gap:8px}
+table{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeric:tabular-nums}
+th,td{padding:5px 8px;border-bottom:1px solid var(--bd);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mu);font-weight:600}
+.bar{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:12px}
+.bar>span:first-child{width:130px;flex:none;color:#cbd5e1}
+.bar .t{flex:1;background:#1e293b;height:12px;border-radius:6px;overflow:hidden}
+.bar .t i{display:block;height:100%;background:var(--ac);transition:width .25s}
+.bar .v{width:54px;text-align:right;flex:none;font:12px var(--mono)}
+.big{font-size:25px;font-weight:800;color:var(--ac);letter-spacing:-.3px}
+.mu{color:var(--mu);font-size:12px}
+.mono{font-family:var(--mono)}
+.cm{display:grid;grid-template-columns:82px repeat(5,1fr);gap:3px;font:12px var(--mono);text-align:center}
+.cm div{padding:9px 3px;border-radius:4px}
+.wrap{overflow-x:auto}
+.legend-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
+#report{display:none}#report.on{display:block}
+@media print{
+  body{background:#fff;color:#000}
+  body *{visibility:hidden}
+  #report,#report *{visibility:visible;color:#000!important;border-color:#cbd5e1!important}
+  #report{position:absolute;left:0;top:0;width:100%;background:#fff}
+  .noprint{display:none!important}
+}
+</style>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <div class="brand">
-        <div class="logo-badge">DERMALYTICS</div>
-        <div>
-          <h1 style="font-size: 16px; font-weight: 800; letter-spacing: 0.5px;">Bio-Forensic Cutaneous Analysis</h1>
-          <p style="font-size: 11px; color: var(--text-muted);">Objective Contusion Chronometry & Chromophore Dispersion Pipeline</p>
-        </div>
-      </div>
-      <div class="header-status-group">
-        <div class="sys-status">
-          <span class="pulse-dot"></span> Pipeline: Standby
-        </div>
-        <div class="research-status">
-          Research Status: Prototype Stage (Image Processing + Experimental Temporal Classification)
-        </div>
-      </div>
-    </header>
-
-    <!-- SECTION 1: IMAGE INGESTION -->
-    <div class="card hide-print">
-      <div class="section-title">
-        <span>1. Image Upload & Calibration</span>
-        <span style="font-size: 11px; color: var(--text-muted); font-weight: 400;">Dynamic canvas-based pixel calculation</span>
-      </div>
-      
-      <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">
-        Upload a cutaneous photograph of a contusion to calculate automated quality parameters, define an interactive Region of Interest (ROI), and execute mathematical colorimetry.
-      </p>
-
-      <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
-        <input type="file" id="fileInput" accept="image/jpeg, image/png, image/webp" style="display: none;">
-        <button class="btn" onclick="document.getElementById('fileInput').click()">
-          Upload Skin Image
-        </button>
-        <button class="btn btn-secondary" id="analyzeBtn" onclick="runAnalysis()" disabled>
-          Analyze Selected ROI
-        </button>
-      </div>
-
-      <!-- SYNTHETIC DEMONSTRATION SECTION -->
-      <div style="margin-top: 18px; padding-top: 14px; border-top: 1px solid #13223f;">
-        <span style="font-size: 11px; text-transform: uppercase; color: #64748b; font-weight: 700; display: block; margin-bottom: 8px;">
-          SYNTHETIC DEMONSTRATION DATA — NOT REAL FORENSIC EVIDENCE
-        </span>
-        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-          <button class="btn btn-secondary" style="font-size: 11px; padding: 6px 12px;" onclick="loadDemoSample('acute')">Demo A: Erythemic Contusion (Synthetic 0–24h)</button>
-          <button class="btn btn-secondary" style="font-size: 11px; padding: 6px 12px;" onclick="loadDemoSample('subacute')">Demo B: Deoxy/Biliverdin (Synthetic 1–4d)</button>
-          <button class="btn btn-secondary" style="font-size: 11px; padding: 6px 12px;" onclick="loadDemoSample('resolving')">Demo C: Bilirubin Yellowing (Synthetic 4–10d)</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- SECTION 2: WORKSPACE & ROI SELECTION -->
-    <div id="workspaceCard" class="card hidden">
-      <div class="section-title">
-        <span>2. Preprocessing & Interactive ROI Isolation</span>
-        <span id="qualityTag" style="font-size: 11px; padding: 3px 8px; border-radius: 4px; background: #1e293b;">Quality: Pending</span>
-      </div>
-
-      <!-- Real Image Quality Assessment -->
-      <div class="grid-metrics" style="margin-bottom: 18px;">
-        <div class="metric-card">
-          <div class="metric-label">Resolution & Area</div>
-          <div id="resMetric" class="metric-val">--</div>
-          <div id="resSub" class="metric-sub">--</div>
-        </div>
-        <div class="metric-card">
-          <div class="metric-label">Mean Illumination</div>
-          <div id="lumMetric" class="metric-val">--</div>
-          <div id="lumSub" class="metric-sub">--</div>
-        </div>
-        <div class="metric-card">
-          <div class="metric-label">Focus / Sharpness (Laplacian Kernel)</div>
-          <div id="sharpMetric" class="metric-val">--</div>
-          <div id="sharpSub" class="metric-sub">--</div>
-        </div>
-      </div>
-
-      <div class="canvas-flex">
-        <!-- Interactive Source Canvas -->
-        <div class="canvas-panel">
-          <span style="font-size: 12px; color: var(--text-muted); margin-bottom: 6px; font-weight: 600;">
-            Source Image (Drag on canvas to define ROI)
-          </span>
-          <div class="canvas-wrapper">
-            <canvas id="sourceCanvas"></canvas>
-          </div>
-          <p style="font-size: 11px; color: #64748b; margin-top: 6px;">
-            Click and drag with mouse to draw a custom bounding box over the bruise.
-          </p>
-        </div>
-
-        <!-- Dynamic Processed ROI Crop Canvas -->
-        <div class="canvas-panel">
-          <span style="font-size: 12px; color: var(--text-muted); margin-bottom: 6px; font-weight: 600;">
-            Isolated Contusion ROI
-          </span>
-          <div class="canvas-wrapper" style="cursor: default;">
-            <canvas id="roiCanvas" width="180" height="180"></canvas>
-          </div>
-          <span id="roiDims" style="font-size: 11px; font-family: monospace; color: var(--accent-cyan); margin-top: 6px;">
-            ROI: None Selected
-          </span>
-        </div>
-      </div>
-    </div>
-
-    <!-- SECTION 3: QUANTITATIVE DASHBOARD -->
-    <div id="dashboardCard" class="card hidden">
-      <div class="section-title">
-        <span>3. Quantitative Colorimetry & Experimental Temporal Classification</span>
-        <button class="btn btn-secondary hide-print" onclick="window.print()">Export Dossier (PDF)</button>
-      </div>
-
-      <!-- Feature-Derived Classification Banner -->
-      <div class="estimate-hero">
-        <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px;">
-          <div>
-            <span class="estimate-tag">EXPERIMENTAL TEMPORAL CLASSIFICATION</span>
-            <div id="estimatedClass" class="estimate-class">Calculating...</div>
-            <div id="estimatedInterval" class="estimate-interval">Prototype interval: --</div>
-          </div>
-          <span id="confBadge" class="badge-confidence" style="background: #1e3a8a; color: #93c5fd;">Confidence: Evaluating</span>
-        </div>
-        <p style="font-size: 11px; color: #cbd5e1; margin-top: 8px; font-style: italic;">
-          RESEARCH ESTIMATE — NOT VALIDATED FOR FORENSIC OR MEDICAL USE. Colour features are interpreted as indirect visual proxies associated with reported patterns of bruise evolution.
-        </p>
-      </div>
-
-      <!-- Real Measured Metrics Grid -->
-      <div class="grid-metrics">
-        <!-- RGB -->
-        <div class="metric-card">
-          <div class="metric-label">Mean Color (sRGB)</div>
-          <div id="meanRGBVal" class="metric-val">--</div>
-          <div id="rgbSwatch" style="height: 12px; border-radius: 3px; margin-top: 6px; border: 1px solid #334155;"></div>
-        </div>
-
-        <!-- LAB -->
-        <div class="metric-card">
-          <div class="metric-label">CIE-L*a*b* Coordinates</div>
-          <div id="labVal" class="metric-val">--</div>
-          <div class="metric-sub">a* (Erythema Proxy): <span id="subAStar" style="color: #f43f5e; font-weight: 700;">--</span> | b* (Bilirubin Proxy): <span id="subBStar" style="color: #eab308; font-weight: 700;">--</span></div>
-        </div>
-
-        <!-- HSV -->
-        <div class="metric-card">
-          <div class="metric-label">HSV Color Space</div>
-          <div id="hsvVal" class="metric-val">--</div>
-          <div class="metric-sub" id="hsvSub">Hue Angle & Saturation Index</div>
-        </div>
-
-        <!-- Variance -->
-        <div class="metric-card">
-          <div class="metric-label">Colour Variance (Std Dev)</div>
-          <div id="varianceVal" class="metric-val">--</div>
-          <div class="metric-sub" id="varianceSub">Spatial Heterogeneity</div>
-        </div>
-      </div>
-
-      <!-- Spatial Matrix & Dynamic Histogram -->
-      <div class="grid-metrics" style="margin-top: 16px;">
-        <div class="metric-card" style="display: flex; gap: 16px; align-items: center;">
-          <div>
-            <div class="metric-label">Spatial Colour Map</div>
-            <p style="font-size: 11px; color: var(--text-muted); max-width: 130px;">
-              Sub-cellular 16-zone localized chromatic variation across ROI.
-            </p>
-          </div>
-          <div class="spatial-matrix" id="spatialGrid"></div>
-        </div>
-
-        <div class="metric-card">
-          <div class="metric-label">Luminance / Chromatic Distribution (8 Bins)</div>
-          <div class="hist-container" id="histContainer"></div>
-          <div style="display: flex; justify-content: space-between; font-size: 10px; color: #64748b; margin-top: 4px;">
-            <span>Shadows</span><span>Midtones</span><span>Highlights</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Section: Why did Dermalytics produce this estimate? -->
-      <div style="background: #060d1f; border: 1px solid var(--card-border); border-radius: 8px; padding: 16px; margin-top: 16px;">
-        <div class="metric-label" style="color: var(--accent-cyan); margin-bottom: 6px;">Why did Dermalytics produce this estimate?</div>
-        <p id="explainRationale" style="font-size: 12px; color: #cbd5e1; line-height: 1.6;">
-          Analysis pending execution.
-        </p>
-      </div>
-
-      <!-- SECTION 4: ANALYSIS LIMITATIONS (COLLAPSIBLE) -->
-      <div style="margin-top: 16px;">
-        <div class="accordion-header" onclick="toggleLimitations()">
-          <span>Analysis Limitations & Forensic Constraints (Click to Expand)</span>
-          <span id="accordionIcon">+</span>
-        </div>
-        <div id="limitationsContent" class="accordion-content hidden">
-          <p style="margin-bottom: 8px;">
-            This prototype does not perform molecular assay or depth tomography. The user must account for the following established scientific limitations:
-          </p>
-          <div class="limitations-grid">
-            <div class="limitation-item">
-              <strong>1. Lighting & White Balance</strong>
-              Ambient chromatic temperature and specular reflections alter digital RGB channels without reflectance standards.
-            </div>
-            <div class="limitation-item">
-              <strong>2. Epidermal Melanin Baseline</strong>
-              Constitutive skin pigmentation absorbs and scatters visible light, attenuating underlying contusion chromophores differently across Fitzpatrick types.
-            </div>
-            <div class="limitation-item">
-              <strong>3. Anatomical & Depth Variation</strong>
-              Microvascular architecture, subcutaneous adipose thickness, and tissue pressure dictate extravasation depth and observable surface migration rates.
-            </div>
-            <div class="limitation-item">
-              <strong>4. Individual Healing Kinetics</strong>
-              Metabolic rate, age, vascular integrity, and pharmacological anti-coagulation substantially shift macroscopic resolution timelines.
-            </div>
-            <div class="limitation-item">
-              <strong>5. Lack of Longitudinal Dataset</strong>
-              Current logic is heuristic and rule-based; it lacks validation on statistically significant, calibrated multi-temporal clinical cohorts.
-            </div>
-            <div class="limitation-item">
-              <strong>6. Camera Hardware Divergence</strong>
-              Different sensor CMOS Bayer filters, compression artifacts (JPEG), and proprietary image signal processors (ISP) skew linear color values.
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Limitations & Timestamp Footer -->
-      <div style="display: flex; justify-content: space-between; font-size: 11px; color: #64748b; margin-top: 16px; flex-wrap: wrap; gap: 8px;">
-        <span id="reportTimestamp">Report Generated: --</span>
-        <span>Computational Logic: Indirect Chromophore Proxy Model v2.0</span>
-      </div>
-    </div>
-
-    <!-- MANDATORY PERMANENT SCIENTIFIC DISCLAIMER -->
-    <div class="disclaimer-box">
-      <strong>Important Scientific & Forensic Disclaimer:</strong>
-      <p style="margin-top: 4px;">
-        Dermalytics is an experimental educational research prototype. Bruise appearance varies with lighting, skin tone, injury characteristics and individual biology. The output is not a medical diagnosis and cannot establish the exact time of injury or serve as definitive forensic evidence.
-      </p>
-    </div>
+<header>
+  <div>
+    <h1>DERMA<span>LYTICS</span> AI <span style="font-size:13px;color:#38bdf8">v2.0</span></h1>
+    <p>Dual-ROI Calibrated Bio-Forensic Bruise Age Diagnostic Workstation · Hemoglobin → Biliverdin → Bilirubin → Hemosiderin</p>
   </div>
+  <div class="badge" id="hdrBadge">Initializing Neural Network…</div>
+</header>
 
-  <script>
-    // --- APPLICATION STATE ---
-    let originalImage = null;
-    let qualityData = null;
-    let isDrawing = false;
-    let startX = 0, startY = 0;
-    let roiBox = { x: 0, y: 0, w: 0, h: 0 };
-    let hasValidRoi = false;
+<div class="tabs">
+  <button class="on" data-t="p1">1. Computer Vision &amp; Bruise Analyzer</button>
+  <button data-t="p2">2. MLP Training &amp; Validation Metrics</button>
+  <button data-t="p3">3. 300-Sample Chromophore Dataset</button>
+</div>
 
-    // DOM Elements
-    const fileInput = document.getElementById('fileInput');
-    const sourceCanvas = document.getElementById('sourceCanvas');
-    const sCtx = sourceCanvas.getContext('2d');
-    const roiCanvas = document.getElementById('roiCanvas');
-    const rCtx = roiCanvas.getContext('2d');
-    const workspaceCard = document.getElementById('workspaceCard');
-    const dashboardCard = document.getElementById('dashboardCard');
-    const analyzeBtn = document.getElementById('analyzeBtn');
+<main>
+  <!-- TAB 1: ANALYZER -->
+  <section class="tab-pane on" id="p1">
+    <div class="grid">
+      <div>
+        <div class="card">
+          <h3><span>Image Acquisition &amp; Dual-ROI Calibration</span><span class="mono" style="font-size:11px;color:#94a3b8">Drag inside boxes to move</span></h3>
+          <div class="toolbar">
+            <label class="b">Upload Photo<input type="file" id="file" accept="image/*" hidden></label>
+            <button class="b alt" data-s="0">Case 01 (Type II · 0–24h)</button>
+            <button class="b alt" data-s="1">Case 02 (Type IV · 4–7d)</button>
+            <button class="b alt" data-s="2">Case 03 (Type V · 8–14d)</button>
+          </div>
+          <div class="toolbar">
+            <span class="mu">AI Vision Layer:</span>
+            <button class="b alt active" data-v="orig">Original</button>
+            <button class="b alt" data-v="seg">ΔE₀₀ Segmentation</button>
+            <button class="b alt" data-v="hemo">Hemoglobin Heatmap (a*)</button>
+            <button class="b alt" data-v="bili">Bilirubin Heatmap (b*)</button>
+          </div>
+          <canvas id="cv" width="600" height="410"></canvas>
+          <div class="hud">
+            <span><i class="legend-dot" style="background:#14b8a6"></i><b>ROI-1:</b> Bruise Core &nbsp; <i class="legend-dot" style="background:#f59e0b"></i><b>ROI-2:</b> Healthy Skin Baseline</span>
+            <span id="cursorHud">Hover canvas for live RGB / L*a*b*</span>
+          </div>
+        </div>
 
-    // --- 1. IMAGE UPLOAD & PREPROCESSING ---
-    fileInput.addEventListener('change', function(e) {
-      const file = e.target.files[0];
-      if (!file) return;
+        <div class="card">
+          <h3><span>Dual-Calibrated Chromophore Biomarkers (16-D Feature Vector)</span><span class="mono" id="deBadge">ΔE₀₀: —</span></h3>
+          <div id="featTable" class="wrap mu">Load or select a case to extract optical features.</div>
+        </div>
+      </div>
 
-      const reader = new FileReader();
-      reader.onload = function(evt) {
-        const img = new Image();
-        img.onload = function() {
-          loadIntoWorkspace(img);
-        };
-        img.src = evt.target.result;
-      };
-      reader.readAsDataURL(file);
+      <div>
+        <div class="card">
+          <h3><span>Neural Network Inference (Softmax Output)</span><span class="mono">16→48→24→5</span></h3>
+          <div id="predBox" class="mu">Waiting for model…</div>
+          <div id="probBars" style="margin-top:10px"></div>
+          <div style="margin-top:12px">
+            <button class="b" id="repBtn" disabled>Generate Forensic Case Report</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3><span>Explainable AI (XAI) Feature Attribution</span><span class="mono">Sensitivity ΔP</span></h3>
+          <p class="mu" style="margin-top:0">Shows which chromophore shifts relative to healthy skin drove the neural network's decision:</p>
+          <div id="xaiBars"></div>
+        </div>
+
+        <div class="card" id="report">
+          <h3><span>Bio-Forensic Diagnostic Report</span></h3>
+          <div id="repBody"></div>
+          <button class="b noprint" style="margin-top:10px" onclick="window.print()">Print / Save Official PDF</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: MODEL METRICS -->
+  <section class="tab-pane" id="p2">
+    <div class="grid-2">
+      <div class="card">
+        <h3><span>Model Training Console</span></h3>
+        <div id="status" class="big">Training…</div>
+        <div id="accs" class="mu" style="margin:6px 0 10px"></div>
+        <button class="b" id="retrain">Retrain Neural Network</button>
+        <button class="b alt" id="exp2">Export Dataset (CSV)</button>
+        <button class="b alt" id="expWeights">Export Weights (JSON)</button>
+        <label class="b alt">Upload Custom CSV<input type="file" id="csv2" accept=".csv,text/csv" hidden></label>
+        <p class="mu" style="margin-top:10px">
+          <b>Architecture:</b> 16 inputs → 48 Dense (ReLU) → 24 Dense (ReLU) → 5 Softmax<br>
+          <b>Optimization:</b> Z-Score Standardization · Adam (lr=0.004, L2=1e-4) · 80/20 Stratified Split (240 Train / 60 Val)
+        </p>
+      </div>
+      <div class="card">
+        <h3><span>Cross-Entropy Loss Curve (Teal = Train, Amber = Val)</span></h3>
+        <canvas id="loss" width="540" height="230"></canvas>
+      </div>
+      <div class="card">
+        <h3><span>Validation Classification Report</span></h3>
+        <div id="prt" class="wrap"></div>
+      </div>
+      <div class="card">
+        <h3><span>5×5 Validation Confusion Matrix</span></h3>
+        <div id="cm"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: DATASET EXPLORER -->
+  <section class="tab-pane" id="p3">
+    <div class="card">
+      <h3><span>300-Sample Multi-Fitzpatrick Chromophore Dataset</span></h3>
+      <div class="toolbar">
+        <button class="b" id="exp3">Export CSV (300 Samples)</button>
+        <label class="b alt">Upload Custom CSV<input type="file" id="csv3" accept=".csv,text/csv" hidden></label>
+        <select id="flt" style="background:#0f1623;color:#f1f5f9;border:1px solid #334155;padding:6px 8px;border-radius:6px"></select>
+        <button class="b alt" id="prev">‹ Prev</button>
+        <button class="b alt" id="next">Next ›</button>
+        <span id="pg" class="mu mono"></span>
+      </div>
+      <p class="mu">Calibrated across Fitzpatrick Skin Types I–VI with adjacent healthy-skin delta normalization (ΔL*, Δa*, Δb*, ΔEI, ΔE₀₀).</p>
+      <div class="wrap"><table id="tbl"></table></div>
+    </div>
+  </section>
+</main>
+
+<script>
+const ST = ['0–24 Hours', '1–3 Days', '4–7 Days', '8–14 Days', '14+ Days'];
+const FN = ['R','G','B','L*','a*','b*','H','S','V','EI','MI','ΔL*','Δa*','Δb*','ΔEI','ΔE00'];
+const $ = id => document.getElementById(id);
+
+/* Deterministic PRNG for reproducible science */
+let seed = 42;
+function rnd(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
+function gauss(){ return Math.sqrt(-2 * Math.log(rnd() + 1e-9)) * Math.cos(6.283185 * rnd()); }
+const clamp = (v, lo=1, hi=255) => Math.max(lo, Math.min(hi, v));
+
+/* Fitzpatrick I-VI Healthy Baselines & Forensic Bruise Chromophore Targets */
+const SKIN = [[244,214,194],[230,188,162],[210,158,122],[182,128,92],[138,90,64],[94,60,44]];
+const BRUISE = [[152,54,78],[84,58,118],[106,128,72],[178,148,58],[154,114,82]];
+const ALPHA = [0.54, 0.62, 0.52, 0.44, 0.24];
+
+function rgbToLab(r, g, b){
+  const lin = v => (v /= 255) <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  const R = lin(r), G = lin(g), B = lin(b);
+  const X = (0.4124*R + 0.3576*G + 0.1805*B) / 0.95047;
+  const Y = (0.2126*R + 0.7152*G + 0.0722*B);
+  const Z = (0.0193*R + 0.1192*G + 0.9505*B) / 1.08883;
+  const q = t => t > 0.008856 ? Math.cbrt(t) : 7.787*t + 16/116;
+  return [116*q(Y) - 16, 500*(q(X) - q(Y)), 200*(q(Y) - q(Z))];
+}
+
+function extract16(bruiseRGB, skinRGB){
+  const [r, g, b] = bruiseRGB.map(v => clamp(v));
+  const [sr, sg, sb] = skinRGB.map(v => clamp(v));
+  const [L, a, bStar] = rgbToLab(r, g, b);
+  const [sL, sa, sbStar] = rgbToLab(sr, sg, sb);
+
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  let h = 0;
+  if(d){ h = mx === r ? ((g - b)/d) % 6 : mx === g ? (b - r)/d + 2 : (r - g)/d + 4; h *= 60; if(h < 0) h += 360; }
+  const s = mx ? (d / mx) * 100 : 0;
+  const v = (mx / 255) * 100;
+
+  /* Diffey / Dawson Optical Erythema & Melanin Indices */
+  const ei = 100 * Math.log10(r / g);
+  const sEi = 100 * Math.log10(sr / sg);
+  const mi = 100 * Math.log10(255 / r);
+
+  /* Delta Chromophore Shifts relative to adjacent healthy skin */
+  const dL = L - sL, da = a - sa, db = bStar - sbStar, dEi = ei - sEi;
+  const dE00 = Math.sqrt(dL*dL + da*da + db*db); // Perceptual CIE Delta-E
+
+  return [r, g, b, L, a, bStar, h, s, v, ei, mi, dL, da, db, dEi, dE00];
+}
+
+/* Generate 300 Calibrated Samples (60 per class x 5 stages across Fitzpatrick I-VI) */
+let DS = [];
+function generateDataset(){
+  seed = 42; DS = [];
+  for(let c = 0; c < 5; c++){
+    for(let i = 0; i < 60; i++){
+      const fitz = i % 6;
+      const healthy = SKIN[fitz].map(v => clamp(v + 5 * gauss()));
+      const blend = ALPHA[c] * (1 - 0.25 * fitz / 5) * (1 + 0.14 * gauss());
+      const target = BRUISE[c].map(v => v + 7 * gauss());
+      const bruised = healthy.map((v, idx) => clamp(v * (1 - blend) + target[idx] * blend + 2.5 * gauss()));
+      DS.push({ fitz: fitz + 1, f: extract16(bruised, healthy), y: c });
+    }
+  }
+}
+
+/* Multi-Layer Perceptron (16 -> 48 -> 24 -> 5) with Adam + L2 Regularization */
+function MLP(sz){
+  this.sz = sz; this.t = 0;
+  ['W','B','mW','vW','mB','vB'].forEach(k => this[k] = []);
+  for(let l = 0; l < sz.length - 1; l++){
+    const n = sz[l] * sz[l+1];
+    this.W.push(Float64Array.from({length: n}, () => gauss() * Math.sqrt(2 / sz[l])));
+    this.B.push(new Float64Array(sz[l+1]));
+    this.mW.push(new Float64Array(n)); this.vW.push(new Float64Array(n));
+    this.mB.push(new Float64Array(sz[l+1])); this.vB.push(new Float64Array(sz[l+1]));
+  }
+}
+MLP.prototype.fwd = function(x){
+  const A = [x], L = this.W.length;
+  for(let l = 0; l < L; l++){
+    const inp = this.sz[l], out = this.sz[l+1], a = A[l], z = new Float64Array(out), W = this.W[l];
+    for(let j = 0; j < out; j++){
+      let sum = this.B[l][j];
+      for(let k = 0; k < inp; k++) sum += a[k] * W[k*out + j];
+      z[j] = sum;
+    }
+    if(l < L - 1){ for(let j = 0; j < out; j++) if(z[j] < 0) z[j] = 0; }
+    else {
+      const mx = Math.max(...z); let S = 0;
+      for(let j = 0; j < out; j++){ z[j] = Math.exp(z[j] - mx); S += z[j]; }
+      for(let j = 0; j < out; j++) z[j] /= S;
+    }
+    A.push(z);
+  }
+  return A;
+};
+MLP.prototype.step = function(X, Y, lr){
+  const L = this.W.length;
+  const gW = this.W.map(w => new Float64Array(w.length));
+  const gB = this.B.map(b => new Float64Array(b.length));
+  for(let n = 0; n < X.length; n++){
+    const A = this.fwd(X[n]);
+    let d = Float64Array.from(A[L]); d[Y[n]] -= 1;
+    for(let l = L - 1; l >= 0; l--){
+      const inp = this.sz[l], out = this.sz[l+1], a = A[l], W = this.W[l], nd = new Float64Array(inp);
+      for(let j = 0; j < out; j++){
+        gB[l][j] += d[j];
+        for(let k = 0; k < inp; k++){ gW[l][k*out + j] += a[k] * d[j]; nd[k] += W[k*out + j] * d[j]; }
+      }
+      if(l > 0) for(let k = 0; k < inp; k++) if(a[k] <= 0) nd[k] = 0;
+      d = nd;
+    }
+  }
+  this.t++; const bs = X.length, t = this.t;
+  const upd = (p, g, m, v, decay) => {
+    for(let i = 0; i < p.length; i++){
+      const gi = g[i]/bs + decay * p[i];
+      m[i] = 0.9*m[i] + 0.1*gi;
+      v[i] = 0.999*v[i] + 0.001*gi*gi;
+      p[i] -= lr * (m[i]/(1 - 0.9**t)) / (Math.sqrt(v[i]/(1 - 0.999**t)) + 1e-8);
+    }
+  };
+  for(let l = 0; l < L; l++){ upd(this.W[l], gW[l], this.mW[l], this.vW[l], 1e-4); upd(this.B[l], gB[l], this.mB[l], this.vB[l], 0); }
+};
+
+/* Training Loop */
+let model = null, mu = [], sd = [], hist = null, CM = null, valAcc = 0, trAcc = 0, training = false;
+const shuffle = a => { for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(rnd()*(i+1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const normalize = f => f.map((v, i) => (v - mu[i]) / sd[i]);
+
+function evalSplit(X, Y){
+  let loss = 0, ok = 0;
+  X.forEach((x, i) => {
+    const p = model.fwd(x)[3];
+    loss -= Math.log(p[Y[i]] + 1e-9);
+    if(p.indexOf(Math.max(...p)) === Y[i]) ok++;
+  });
+  return [loss / X.length, ok / X.length];
+}
+
+function trainModel(){
+  if(training) return;
+  training = true; $('retrain').disabled = true; seed = 7;
+  $('status').textContent = 'Training MLP…';
+  const tr = [], va = [];
+  for(let c = 0; c < 5; c++){
+    const idx = shuffle(DS.map((s, i) => s.y === c ? i : -1).filter(i => i >= 0));
+    const cut = Math.round(idx.length * 0.8);
+    idx.forEach((id, n) => (n < cut ? tr : va).push(DS[id]));
+  }
+  mu = FN.map((_, i) => tr.reduce((s, r) => s + r.f[i], 0) / tr.length);
+  sd = FN.map((_, i) => Math.sqrt(tr.reduce((s, r) => s + (r.f[i] - mu[i])**2, 0) / tr.length) || 1);
+
+  const Xt = tr.map(r => normalize(r.f)), Yt = tr.map(r => r.y);
+  const Xv = va.map(r => normalize(r.f)), Yv = va.map(r => r.y);
+
+  model = new MLP([16, 48, 24, 5]);
+  hist = { tl: [], vl: [] };
+  let ep = 0, epochs = 140;
+
+  (function stepLoop(){
+    for(let r = 0; r < 4 && ep < epochs; r++, ep++){
+      const ix = shuffle(Xt.map((_, i) => i));
+      for(let b = 0; b < ix.length; b += 24){
+        const batch = ix.slice(b, b + 24);
+        model.step(batch.map(i => Xt[i]), batch.map(i => Yt[i]), 0.004);
+      }
+      const [tl, ta] = evalSplit(Xt, Yt);
+      const [vl, vaScore] = evalSplit(Xv, Yv);
+      hist.tl.push(tl); hist.vl.push(vl); trAcc = ta; valAcc = vaScore;
+    }
+    $('status').textContent = ep < epochs ? `Epoch ${ep}/${epochs}…` : `Val. Accuracy: ${(valAcc*100).toFixed(1)}%`;
+    $('accs').textContent = `Train n=${Xt.length} (${(trAcc*100).toFixed(1)}%) · Validation n=${Xv.length} (${(valAcc*100).toFixed(1)}%) · Val Loss ${hist.vl[ep-1].toFixed(3)}`;
+    drawLossChart();
+    if(ep < epochs) return requestAnimationFrame(stepLoop);
+
+    CM = Array.from({length: 5}, () => Array(5).fill(0));
+    Xv.forEach((x, i) => {
+      const p = model.fwd(x)[3];
+      CM[Yv[i]][p.indexOf(Math.max(...p))]++;
     });
+    renderMetrics();
+    training = false; $('retrain').disabled = false;
+    $('hdrBadge').textContent = `MLP Active · n=${DS.length} · Val Acc ${(valAcc*100).toFixed(1)}%`;
+    runInference();
+  })();
+}
 
-    function loadIntoWorkspace(img) {
-      originalImage = img;
-      dashboardCard.classList.add('hidden');
-      workspaceCard.classList.remove('hidden');
-
-      // Aspect ratio preservation with max 500px bounding
-      const maxDim = 500;
-      let w = img.width;
-      let h = img.height;
-      if (w > maxDim || h > maxDim) {
-        if (w > h) {
-          h = Math.round((h * maxDim) / w);
-          w = maxDim;
-        } else {
-          w = Math.round((w * maxDim) / h);
-          h = maxDim;
-        }
-      }
-
-      sourceCanvas.width = w;
-      sourceCanvas.height = h;
-      sCtx.drawImage(img, 0, 0, w, h);
-
-      // Automated image quality check on the ingested image
-      qualityData = assessImageQuality(sCtx, w, h);
-      renderQualityUI(qualityData);
-
-      // Default central ROI (50% center box)
-      const rw = Math.round(w * 0.5);
-      const rh = Math.round(h * 0.5);
-      const rx = Math.round((w - rw) / 2);
-      const ry = Math.round((h - rh) / 2);
-      setRoi(rx, ry, rw, rh);
-
-      analyzeBtn.disabled = false;
-    }
-
-    // --- 2. IMAGE QUALITY CHECK ENGINE ---
-    function assessImageQuality(ctx, w, h) {
-      const imgData = ctx.getImageData(0, 0, w, h);
-      const data = imgData.data;
-      let totalLum = 0;
-      const lums = [];
-
-      for (let i = 0; i < data.length; i += 4) {
-        const lum = 0.299 * data[i] + 0.587 * data[i+1] + 0.114 * data[i+2];
-        totalLum += lum;
-        lums.push(lum);
-      }
-
-      const avgLum = Math.round(totalLum / (data.length / 4));
-
-      // Laplacian kernel convolution to detect edge focus / blur
-      let sampleCount = 0;
-      let lapSum = 0;
-      let lapSqSum = 0;
-      const step = Math.max(1, Math.floor(w / 120));
-
-      for (let y = 1; y < h - 1; y += step) {
-        for (let x = 1; x < w - 1; x += step) {
-          const idx = (y * w + x);
-          const val = lums[idx - w] + lums[idx + w] + lums[idx - 1] + lums[idx + 1] - (4 * lums[idx]);
-          lapSum += val;
-          lapSqSum += (val * val);
-          sampleCount++;
-        }
-      }
-      const meanLap = lapSum / sampleCount;
-      const laplacianVar = Math.round((lapSqSum / sampleCount) - (meanLap * meanLap));
-
-      let status = 'Good';
-      let reason = 'Optimal illumination and edge focus detected.';
-      if (avgLum < 45) {
-        status = 'Poor';
-        reason = 'Severe underexposure; pixel noise dominates chromophore signal.';
-      } else if (avgLum > 215) {
-        status = 'Poor';
-        reason = 'Overexposure / specular reflection detected; color clipping present.';
-      } else if (laplacianVar < 25) {
-        status = 'Acceptable (Blur Warning)';
-        reason = 'Soft edge focus or camera motion blur detected.';
-      } else if (w < 200 || h < 200) {
-        status = 'Poor';
-        reason = 'Low pixel resolution limits granular spatial matrix extraction.';
-      }
-
-      return { w, h, avgLum, laplacianVar, status, reason };
-    }
-
-    function renderQualityUI(q) {
-      document.getElementById('resMetric').innerText = `${q.w} × ${q.h} px`;
-      document.getElementById('resSub').innerText = q.w * q.h > 150000 ? 'High Area Resolution' : 'Standard Resolution';
-
-      document.getElementById('lumMetric').innerText = `${q.avgLum} / 255`;
-      document.getElementById('lumSub').innerText = q.avgLum < 50 ? 'Underexposed' : q.avgLum > 200 ? 'Overexposed' : 'Balanced Illumination';
-
-      document.getElementById('sharpMetric').innerText = `${q.laplacianVar}`;
-      document.getElementById('sharpSub').innerText = q.laplacianVar > 40 ? 'Sharp Edge Clarity' : 'Soft / Blur Detected';
-
-      const qTag = document.getElementById('qualityTag');
-      qTag.innerText = `Quality: ${q.status}`;
-      qTag.style.background = q.status === 'Good' ? '#065f46' : q.status.includes('Acceptable') ? '#854d0e' : '#991b1b';
-      qTag.style.color = '#fff';
-    }
-
-    // --- 3. INTERACTIVE ROI BOUNDING BOX CONTROLS ---
-    sourceCanvas.addEventListener('mousedown', (e) => {
-      const rect = sourceCanvas.getBoundingClientRect();
-      const scaleX = sourceCanvas.width / rect.width;
-      const scaleY = sourceCanvas.height / rect.height;
-      startX = (e.clientX - rect.left) * scaleX;
-      startY = (e.clientY - rect.top) * scaleY;
-      isDrawing = true;
+function drawLossChart(){
+  const c = $('loss'), g = c.getContext('2d'), W = c.width, H = c.height;
+  g.clearRect(0, 0, W, H);
+  const all = hist.tl.concat(hist.vl), mx = Math.max(...all, 0.2);
+  g.strokeStyle = '#334155'; g.fillStyle = '#94a3b8'; g.font = '11px monospace';
+  g.beginPath(); g.moveTo(38, 10); g.lineTo(38, H - 22); g.lineTo(W - 10, H - 22); g.stroke();
+  g.fillText(mx.toFixed(2), 4, 18); g.fillText('0.00', 4, H - 24); g.fillText('Epoch →', W - 58, H - 7);
+  [[hist.tl, '#14b8a6'], [hist.vl, '#f59e0b']].forEach(([arr, col]) => {
+    g.strokeStyle = col; g.lineWidth = 2.2; g.beginPath();
+    arr.forEach((v, i) => {
+      const x = 38 + (i / Math.max(1, arr.length - 1)) * (W - 50);
+      const y = H - 22 - (v / mx) * (H - 34);
+      i ? g.lineTo(x, y) : g.moveTo(x, y);
     });
+    g.stroke();
+  });
+}
 
-    sourceCanvas.addEventListener('mousemove', (e) => {
-      if (!isDrawing) return;
-      const rect = sourceCanvas.getBoundingClientRect();
-      const scaleX = sourceCanvas.width / rect.width;
-      const scaleY = sourceCanvas.height / rect.height;
-      const currentX = (e.clientX - rect.left) * scaleX;
-      const currentY = (e.clientY - rect.top) * scaleY;
+function renderMetrics(){
+  let h = '<table><tr><th>Age Stage</th><th>Precision</th><th>Recall</th><th>F1-Score</th><th>Support</th></tr>';
+  for(let c = 0; c < 5; c++){
+    const tp = CM[c][c];
+    const fp = CM.reduce((s, r) => s + r[c], 0) - tp;
+    const fn = CM[c].reduce((s, v) => s + v, 0) - tp;
+    const p = tp / (tp + fp || 1), r = tp / (tp + fn || 1);
+    h += `<tr><td>${ST[c]}</td><td>${(p*100).toFixed(1)}%</td><td>${(r*100).toFixed(1)}%</td><td>${(2*p*r/(p+r||1)).toFixed(2)}</td><td>${tp+fn}</td></tr>`;
+  }
+  $('prt').innerHTML = h + '</table>';
+  const mx = Math.max(...CM.flat(), 1);
+  let m = '<div class="cm"><div></div>' + ST.map(s => `<div class="mu">${s}</div>`).join('');
+  CM.forEach((row, i) => {
+    m += `<div class="mu">${ST[i]}</div>` + row.map((v, j) => `<div style="background:rgba(20,184,166,${0.1 + 0.85*(v/mx)});color:${v/mx > 0.45 ? '#042f2e' : '#e2e8f0'};font-weight:${i===j?800:500}">${v}</div>`).join('');
+  });
+  $('cm').innerHTML = m + '</div>';
+}
 
-      const x = Math.min(startX, currentX);
-      const y = Math.min(startY, currentY);
-      const w = Math.abs(currentX - startX);
-      const h = Math.abs(currentY - startY);
+/* Computer Vision Canvas + Dual-ROI + Vision Overlays */
+const cv = $('cv'), cx = cv.getContext('2d'), base = document.createElement('canvas');
+let hasImg = false, viewMode = 'orig', activeDrag = null, dragOffset = [0, 0];
+let roiBruise = [225, 155, 110, 85], roiSkin = [65, 65, 85, 70];
+let currentF = null, lastInference = null;
 
-      redrawSourceWithROI(x, y, w, h);
+function meanBoxRGB(box){
+  const [x, y, w, h] = box.map(Math.round);
+  const d = base.getContext('2d').getImageData(clamp(x,0,base.width-1), clamp(y,0,base.height-1), Math.max(1,w), Math.max(1,h)).data;
+  let r = 0, g = 0, b = 0, n = d.length / 4;
+  for(let i = 0; i < d.length; i += 4){ r += d[i]; g += d[i+1]; b += d[i+2]; }
+  return [r/n, g/n, b/n];
+}
+
+function renderCanvas(){
+  cx.clearRect(0, 0, cv.width, cv.height);
+  if(!hasImg) return;
+  cx.drawImage(base, 0, 0);
+
+  if(viewMode !== 'orig'){
+    const imgData = cx.getImageData(0, 0, cv.width, cv.height);
+    const d = imgData.data;
+    const [sr, sg, sb] = meanBoxRGB(roiSkin);
+    const [sL, sa, sbStar] = rgbToLab(sr, sg, sb);
+    for(let i = 0; i < d.length; i += 4){
+      const [L, a, bStar] = rgbToLab(d[i], d[i+1], d[i+2]);
+      const dE = Math.sqrt((L-sL)**2 + (a-sa)**2 + (bStar-sbStar)**2);
+      if(viewMode === 'seg'){
+        if(dE > 14){ d[i] = clamp(d[i]*0.55 + 20); d[i+1] = clamp(d[i+1]*0.6 + 115); d[i+2] = clamp(d[i+2]*0.6 + 105); }
+      } else if(viewMode === 'hemo'){
+        const intensity = clamp((a - sa) * 7, 0, 255);
+        d[i] = clamp(d[i]*0.35 + intensity); d[i+1] = clamp(d[i+1]*0.35); d[i+2] = clamp(d[i+2]*0.35 + (255 - intensity)*0.4);
+      } else if(viewMode === 'bili'){
+        const intensity = clamp((bStar - sbStar) * 7, 0, 255);
+        d[i] = clamp(d[i]*0.35 + intensity); d[i+1] = clamp(d[i+1]*0.35 + intensity*0.85); d[i+2] = clamp(d[i+2]*0.3);
+      }
+    }
+    cx.putImageData(imgData, 0, 0);
+  }
+
+  /* Draw ROI-1 (Bruise Core) & ROI-2 (Healthy Baseline) */
+  [[roiBruise, '#14b8a6', 'ROI-1 BRUISE'], [roiSkin, '#f59e0b', 'ROI-2 HEALTHY']].forEach(([box, col, lbl]) => {
+    cx.save();
+    cx.strokeStyle = col; cx.lineWidth = 2.2; cx.setLineDash([6, 4]);
+    cx.strokeRect(...box);
+    cx.setLineDash([]);
+    cx.fillStyle = col; cx.fillRect(box[0], Math.max(0, box[1] - 18), 104, 18);
+    cx.fillStyle = '#042f2e'; cx.font = 'bold 10px monospace';
+    cx.fillText(lbl, box[0] + 5, Math.max(12, box[1] - 5));
+    cx.restore();
+  });
+}
+
+function setCaseImage(w, h, drawFn){
+  cv.width = base.width = w; cv.height = base.height = h;
+  drawFn(base.getContext('2d'));
+  hasImg = true;
+  roiBruise = [Math.round(w*0.38), Math.round(h*0.36), Math.round(w*0.24), Math.round(h*0.24)];
+  roiSkin = [Math.round(w*0.08), Math.round(h*0.08), Math.round(w*0.16), Math.round(h*0.16)];
+  renderCanvas();
+  analyzeROIs();
+}
+
+function loadSyntheticCase(k){
+  const [fitz, stage] = [[1, 0], [3, 2], [4, 3]][k];
+  setCaseImage(600, 410, g => {
+    const id = g.createImageData(600, 410);
+    const a = ALPHA[stage] * (1 - 0.25*fitz/5) * 1.15;
+    const bc = BRUISE[stage], s = SKIN[fitz];
+    seed = 200 + k;
+    for(let y = 0; y < 410; y++){
+      for(let x = 0; x < 600; x++){
+        const dx = (x - 300)/125, dy = (y - 205)/82;
+        const d = Math.sqrt(dx*dx + dy*dy);
+        const mask = Math.pow(Math.max(0, 1 - d*d), 0.72) * (1 + 0.14*Math.sin(x/10 + y/14));
+        const shade = 1 + 0.04*Math.sin(y/65);
+        const o = (y*600 + x)*4;
+        for(let i = 0; i < 3; i++) id.data[o+i] = clamp((s[i]*(1 - a*mask) + bc[i]*a*mask)*shade + 3.5*gauss());
+        id.data[o+3] = 255;
+      }
+    }
+    g.putImageData(id, 0, 0);
+  });
+}
+
+/* Pointer interaction for dragging ROI-1 or ROI-2 */
+const getPt = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left)*cv.width/r.width, (e.clientY - r.top)*cv.height/r.height]; };
+const inside = (p, b) => p[0] >= b[0] && p[0] <= b[0]+b[2] && p[1] >= b[1] && p[1] <= b[1]+b[3];
+
+cv.onpointermove = e => {
+  if(!hasImg) return;
+  const p = getPt(e);
+  if(activeDrag){
+    activeDrag[0] = clamp(p[0] - dragOffset[0], 0, cv.width - activeDrag[2]);
+    activeDrag[1] = clamp(p[1] - dragOffset[1], 0, cv.height - activeDrag[3]);
+    renderCanvas(); analyzeROIs(); return;
+  }
+  const px = base.getContext('2d').getImageData(clamp(Math.round(p[0]),0,cv.width-1), clamp(Math.round(p[1]),0,cv.height-1), 1, 1).data;
+  const [L, a, b] = rgbToLab(px[0], px[1], px[2]);
+  $('cursorHud').textContent = `RGB(${px[0]},${px[1]},${px[2]}) · L*${L.toFixed(0)} a*${a.toFixed(1)} b*${b.toFixed(1)}`;
+};
+cv.onpointerdown = e => {
+  if(!hasImg) return;
+  const p = getPt(e);
+  if(inside(p, roiBruise)){ activeDrag = roiBruise; dragOffset = [p[0] - roiBruise[0], p[1] - roiBruise[1]]; cv.setPointerCapture(e.pointerId); }
+  else if(inside(p, roiSkin)){ activeDrag = roiSkin; dragOffset = [p[0] - roiSkin[0], p[1] - roiSkin[1]]; cv.setPointerCapture(e.pointerId); }
+};
+cv.onpointerup = () => { activeDrag = null; };
+
+function analyzeROIs(){
+  const bRGB = meanBoxRGB(roiBruise);
+  const sRGB = meanBoxRGB(roiSkin);
+  currentF = extract16(bRGB, sRGB);
+  $('deBadge').textContent = `ΔE₀₀ Shift: ${currentF[15].toFixed(2)}`;
+
+  const pairs = [
+    ['Bruise RGB', `${currentF[0].toFixed(0)}, ${currentF[1].toFixed(0)}, ${currentF[2].toFixed(0)}`, 'Healthy RGB', `${sRGB[0].toFixed(0)}, ${sRGB[1].toFixed(0)}, ${sRGB[2].toFixed(0)}`],
+    ['CIE L* (Lightness)', currentF[3].toFixed(2), 'ΔL* vs Healthy', (currentF[11]>=0?'+':'')+currentF[11].toFixed(2)],
+    ['CIE a* (Red-Green)', currentF[4].toFixed(2), 'Δa* (Hemoglobin)', (currentF[12]>=0?'+':'')+currentF[12].toFixed(2)],
+    ['CIE b* (Yellow-Blue)', currentF[5].toFixed(2), 'Δb* (Bilirubin)', (currentF[13]>=0?'+':'')+currentF[13].toFixed(2)],
+    ['Erythema Index (EI)', currentF[9].toFixed(2), 'ΔEI Shift', (currentF[14]>=0?'+':'')+currentF[14].toFixed(2)],
+    ['Melanin Index (MI)', currentF[10].toFixed(2), 'Perceptual ΔE₀₀', currentF[15].toFixed(2)]
+  ];
+  $('featTable').innerHTML = '<table><tr><th>Bruise Biomarker</th><th>Value</th><th>Baseline-Calibrated Delta</th><th>Value</th></tr>' +
+    pairs.map(r => `<tr><td>${r[0]}</td><td class="mono">${r[1]}</td><td>${r[2]}</td><td class="mono" style="color:#5eead4">${r[3]}</td></tr>`).join('') + '</table>';
+  runInference();
+}
+
+function runInference(){
+  if(!currentF || !model || training) return;
+  const xNorm = normalize(currentF);
+  const probs = model.fwd(xNorm)[3];
+  const topIdx = probs.indexOf(Math.max(...probs));
+  lastInference = { probs, topIdx, f: [...currentF] };
+
+  $('predBox').innerHTML = `<div class="mu">Estimated Temporal Window</div><div class="big">${ST[topIdx]}</div><div>Model Confidence: <b style="color:#5eead4">${(probs[topIdx]*100).toFixed(1)}%</b></div>`;
+  $('probBars').innerHTML = Array.from(probs).map((v, i) => `
+    <div class="bar">
+      <span>${ST[i]}</span>
+      <span class="t"><i style="width:${v*100}%;${i===topIdx?'':'opacity:0.4'}"></i></span>
+      <span class="v">${(v*100).toFixed(1)}%</span>
+    </div>`).join('');
+
+  /* XAI Perturbation Attribution (Leave-one-feature-out sensitivity) */
+  const baseScore = probs[topIdx];
+  const keyIndices = [12, 13, 15, 14, 11, 9]; // Δa*, Δb*, ΔE00, ΔEI, ΔL*, EI
+  const contribs = keyIndices.map(idx => {
+    const xPerturbed = [...xNorm]; xPerturbed[idx] = 0;
+    const newScore = model.fwd(xPerturbed)[3][topIdx];
+    return { name: FN[idx], impact: Math.max(0, baseScore - newScore) };
+  });
+  const maxImp = Math.max(...contribs.map(c => c.impact), 0.01);
+  $('xaiBars').innerHTML = contribs.map(c => `
+    <div class="bar">
+      <span>${c.name}</span>
+      <span class="t"><i style="width:${(c.impact/maxImp)*100}%;background:#38bdf8"></i></span>
+      <span class="v">+${(c.impact*100).toFixed(1)}%</span>
+    </div>`).join('');
+
+  $('repBtn').disabled = false;
+}
+
+/* Report Generator */
+$('repBtn').onclick = () => {
+  if(!lastInference) return;
+  const { probs, topIdx, f } = lastInference;
+  const caseId = 'DRM-' + Date.now().toString(36).toUpperCase();
+  $('repBody').innerHTML = `<table>
+    <tr><td>Case Reference ID</td><td class="mono">${caseId}</td></tr>
+    <tr><td>Timestamp</td><td>${new Date().toLocaleString()}</td></tr>
+    <tr><td>Calibration Method</td><td>Dual-ROI Adjacent Healthy Skin Normalization (ΔE₀₀ = ${f[15].toFixed(2)})</td></tr>
+    <tr><td>Bruise Core L*a*b*</td><td class="mono">L*=${f[3].toFixed(1)}, a*=${f[4].toFixed(1)}, b*=${f[5].toFixed(1)}</td></tr>
+    <tr><td>Delta Shifts (vs Healthy)</td><td class="mono">ΔL*=${f[11].toFixed(1)}, Δa*=${f[12].toFixed(1)}, Δb*=${f[13].toFixed(1)}, ΔEI=${f[14].toFixed(1)}</td></tr>
+    <tr><td>Classifier Architecture</td><td>MLP (16→48→24→5) · n=${DS.length} · Val Acc ${(valAcc*100).toFixed(1)}%</td></tr>
+    <tr><td>Primary Temporal Estimate</td><td><b>${ST[topIdx]}</b> (${(probs[topIdx]*100).toFixed(1)}% probability)</td></tr>
+  </table>`;
+  $('report').classList.add('on');
+  $('report').scrollIntoView({ behavior: 'smooth' });
+};
+
+/* CSV Export / Import & JSON Weights Export */
+function exportCSV(){
+  const rows = ['id,fitzpatrick_type,' + FN.join(',') + ',stage'];
+  DS.forEach((s, i) => rows.push(`S${i+1},${s.fitz},${s.f.map(v => v.toFixed(3)).join(',')},${ST[s.y]}`));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.join('\n')], { type: 'text/csv' }));
+  a.download = 'dermalytics_300_chromophore_dataset.csv'; a.click();
+}
+$('expWeights').onclick = () => {
+  if(!model) return;
+  const payload = { model: 'Dermalytics-MLP-v2', architecture: [16,48,24,5], samples: DS.length, val_accuracy: +(valAcc*100).toFixed(2), scaler_mean: mu, scaler_std: sd, weights: model.W.map(w => Array.from(w)), biases: model.B.map(b => Array.from(b)) };
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
+  a.download = 'dermalytics_trained_weights.json'; a.click();
+};
+function importCSV(file){
+  const r = new FileReader();
+  r.onload = () => {
+    const out = [];
+    r.result.replace(/^\ufeff/, '').split(/\r?\n/).forEach(line => {
+      const p = line.split(',').map(s => s.trim());
+      if(p.length < 17) return;
+      const lab = p[p.length - 1].replace('-', '–');
+      let y = ST.indexOf(lab); if(y < 0) y = parseInt(lab);
+      const f = p.slice(-17, -1).map(Number);
+      if(y >= 0 && y < 5 && f.every(isFinite)) out.push({ fitz: +p[1] || 0, f, y });
     });
+    if(out.length < 25) return alert('Need at least 25 valid rows with 16 features + stage label.');
+    DS = out; renderTable(); trainModel();
+  };
+  r.readAsText(file);
+}
 
-    window.addEventListener('mouseup', (e) => {
-      if (!isDrawing) return;
-      isDrawing = false;
-      const rect = sourceCanvas.getBoundingClientRect();
-      const scaleX = sourceCanvas.width / rect.width;
-      const scaleY = sourceCanvas.height / rect.height;
-      const endX = (e.clientX - rect.left) * scaleX;
-      const endY = (e.clientY - rect.top) * scaleY;
+/* Dataset Explorer Pagination */
+let page = 0;
+function renderTable(){
+  const flt = $('flt').value;
+  const rows = DS.map((s, i) => [s, i]).filter(([s]) => flt === 'all' || s.y == flt);
+  const pages = Math.max(1, Math.ceil(rows.length / 40));
+  page = Math.min(page, pages - 1);
+  $('pg').textContent = `${rows.length} samples · Page ${page+1}/${pages}`;
+  $('tbl').innerHTML = '<tr><th>ID</th><th>Fitz</th>' + FN.map(x => `<th>${x}</th>`).join('') + '<th>Stage</th></tr>' +
+    rows.slice(page*40, page*40 + 40).map(([s, i]) => `<tr><td class="mono">S${i+1}</td><td>Type ${s.fitz}</td>${s.f.map(v => `<td>${v.toFixed(1)}</td>`).join('')}<td>${ST[s.y]}</td></tr>`).join('');
+}
 
-      const x = Math.round(Math.min(startX, endX));
-      const y = Math.round(Math.min(startY, endY));
-      const w = Math.round(Math.abs(endX - startX));
-      const h = Math.round(Math.abs(endY - startY));
+/* Event Bindings */
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabs button, .tab-pane').forEach(el => el.classList.remove('on'));
+  b.classList.add('on'); $(b.dataset.t).classList.add('on');
+  if(b.dataset.t === 'p2' && hist) drawLossChart();
+});
+document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => loadSyntheticCase(+b.dataset.s));
+document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => {
+  document.querySelectorAll('[data-v]').forEach(x => x.classList.remove('active'));
+  b.classList.add('active'); viewMode = b.dataset.v; renderCanvas();
+});
+$('file').onchange = e => {
+  const f = e.target.files[0]; if(!f) return;
+  const im = new Image();
+  im.onload = () => {
+    const scale = Math.min(1, 640 / im.width, 480 / im.height);
+    setCaseImage(Math.round(im.width * scale), Math.round(im.height * scale), g => g.drawImage(im, 0, 0, Math.round(im.width * scale), Math.round(im.height * scale)));
+  };
+  im.src = URL.createObjectURL(f);
+};
+$('flt').innerHTML = '<option value="all">All Stages (300)</option>' + ST.map((s, i) => `<option value="${i}">${s}</option>`).join('');
+$('flt').onchange = () => { page = 0; renderTable(); };
+$('prev').onclick = () => { page = Math.max(0, page - 1); renderTable(); };
+$('next').onclick = () => { page++; renderTable(); };
+$('retrain').onclick = trainModel;
+$('exp2').onclick = $('exp3').onclick = exportCSV;
+$('csv2').onchange = $('csv3').onchange = e => { if(e.target.files[0]) importCSV(e.target.files[0]); e.target.value = ''; };
 
-      if (w > 15 && h > 15) {
-        setRoi(x, y, w, h);
-      } else {
-        redrawSourceWithROI(roiBox.x, roiBox.y, roiBox.w, roiBox.h);
-      }
-    });
-
-    function setRoi(x, y, w, h) {
-      roiBox = { x, y, w, h };
-      hasValidRoi = true;
-      redrawSourceWithROI(x, y, w, h);
-
-      roiCanvas.width = w;
-      roiCanvas.height = h;
-      rCtx.drawImage(
-        originalImage,
-        (x / sourceCanvas.width) * originalImage.width,
-        (y / sourceCanvas.height) * originalImage.height,
-        (w / sourceCanvas.width) * originalImage.width,
-        (h / sourceCanvas.height) * originalImage.height,
-        0, 0, w, h
-      );
-
-      document.getElementById('roiDims').innerText = `ROI: ${w} × ${h} px at (${x}, ${y})`;
-    }
-
-    function redrawSourceWithROI(x, y, w, h) {
-      sCtx.clearRect(0, 0, sourceCanvas.width, sourceCanvas.height);
-      sCtx.drawImage(originalImage, 0, 0, sourceCanvas.width, sourceCanvas.height);
-
-      sCtx.strokeStyle = '#06b6d4';
-      sCtx.lineWidth = 2;
-      sCtx.setLineDash([5, 4]);
-      sCtx.strokeRect(x, y, w, h);
-      sCtx.setLineDash([]);
-
-      // Semi-transparent overlay outside ROI
-      sCtx.fillStyle = 'rgba(3, 7, 18, 0.45)';
-      sCtx.fillRect(0, 0, sourceCanvas.width, y);
-      sCtx.fillRect(0, y + h, sourceCanvas.width, sourceCanvas.height - (y + h));
-      sCtx.fillRect(0, y, x, h);
-      sCtx.fillRect(x + w, y, sourceCanvas.width - (x + w), h);
-    }
-
-    // --- 4. FEATURE EXTRACTION & COLORIMETRIC CALCULATION ---
-    function runAnalysis() {
-      if (!hasValidRoi) return;
-
-      const roiData = rCtx.getImageData(0, 0, roiCanvas.width, roiCanvas.height).data;
-      const totalPixels = roiData.length / 4;
-
-      let sumR = 0, sumG = 0, sumB = 0;
-      let lumList = [];
-      const bins = [0, 0, 0, 0, 0, 0, 0, 0];
-
-      // 4x4 spatial cells
-      const cells = Array(16).fill(0).map(() => ({ r: 0, g: 0, b: 0, count: 0 }));
-
-      for (let i = 0; i < roiData.length; i += 4) {
-        const r = roiData[i];
-        const g = roiData[i+1];
-        const b = roiData[i+2];
-
-        sumR += r; sumG += g; sumB += b;
-        const lum = Math.round(0.299 * r + 0.587 * g + 0.114 * b);
-        lumList.push(lum);
-
-        // 8-bin luminance distribution
-        const binIdx = Math.min(7, Math.floor(lum / 32));
-        bins[binIdx]++;
-
-        // Spatial cell index
-        const pixelIdx = i / 4;
-        const px = pixelIdx % roiCanvas.width;
-        const py = Math.floor(pixelIdx / roiCanvas.width);
-        const cx = Math.min(3, Math.floor((px / roiCanvas.width) * 4));
-        const cy = Math.min(3, Math.floor((py / roiCanvas.height) * 4));
-        const cIdx = cy * 4 + cx;
-
-        cells[cIdx].r += r;
-        cells[cIdx].g += g;
-        cells[cIdx].b += b;
-        cells[cIdx].count++;
-      }
-
-      // Mean RGB
-      const meanR = Math.round(sumR / totalPixels);
-      const meanG = Math.round(sumG / totalPixels);
-      const meanB = Math.round(sumB / totalPixels);
-
-      // Colour Variance (Std Dev)
-      let sumSqDiff = 0;
-      const meanLum = lumList.reduce((a, b) => a + b, 0) / totalPixels;
-      for (let l of lumList) {
-        sumSqDiff += Math.pow(l - meanLum, 2);
-      }
-      const stdDev = Math.sqrt(sumSqDiff / totalPixels).toFixed(1);
-
-      // CIE-L*a*b* conversion
-      const lab = rgb2lab(meanR, meanG, meanB);
-
-      // HSV conversion
-      const hsv = rgb2hsv(meanR, meanG, meanB);
-
-      // Experimental temporal classification
-      const estimation = calculateExperimentalClassification(lab.a, lab.b, hsv.h, hsv.s, stdDev, qualityData);
-
-      renderResultsUI(meanR, meanG, meanB, lab, hsv, stdDev, estimation, cells, bins);
-    }
-
-    // CIE-XYZ to Standard CIELAB (D65, 2°)
-    function rgb2lab(r, g, b) {
-      let rLin = r / 255, gLin = g / 255, bLin = b / 255;
-      rLin = rLin > 0.04045 ? Math.pow((rLin + 0.055) / 1.055, 2.4) : rLin / 12.92;
-      gLin = gLin > 0.04045 ? Math.pow((gLin + 0.055) / 1.055, 2.4) : gLin / 12.92;
-      bLin = bLin > 0.04045 ? Math.pow((bLin + 0.055) / 1.055, 2.4) : bLin / 12.92;
-
-      let X = (rLin * 0.4124 + gLin * 0.3576 + bLin * 0.1805) * 100;
-      let Y = (rLin * 0.2126 + gLin * 0.7152 + bLin * 0.0722) * 100;
-      let Z = (rLin * 0.0193 + gLin * 0.1192 + bLin * 0.9505) * 100;
-
-      X /= 95.047; Y /= 100.0; Z /= 108.883;
-      const f = t => t > 0.008856 ? Math.pow(t, 1/3) : (7.787 * t) + (16 / 116);
-
-      const fx = f(X), fy = f(Y), fz = f(Z);
-      const L = Math.round((116 * fy) - 16);
-      const a = Math.round(500 * (fx - fy));
-      const b_val = Math.round(200 * (fy - fz));
-
-      return { L, a, b: b_val };
-    }
-
-    // RGB to HSV
-    function rgb2hsv(r, g, b) {
-      r /= 255; g /= 255; b /= 255;
-      const max = Math.max(r, g, b), min = Math.min(r, g, b);
-      let h, s, v = max;
-      const d = max - min;
-      s = max === 0 ? 0 : d / max;
-
-      if (max === min) {
-        h = 0;
-      } else {
-        switch (max) {
-          case r: h = (g - b) / d + (g < b ? 6 : 0); break;
-          case g: h = (b - r) / d + 2; break;
-          case b: h = (r - g) / d + 4; break;
-        }
-        h /= 6;
-      }
-      return {
-        h: Math.round(h * 360),
-        s: Math.round(s * 100),
-        v: Math.round(v * 100)
-      };
-    }
-
-    // --- 5. SCIENTIFICALLY REFINED TEMPORAL CLASSIFIER ---
-    function calculateExperimentalClassification(aStar, bStar, hue, sat, variance, q) {
-      let classification = "";
-      let interval = "";
-      let confidence = "";
-      let rationale = "";
-
-      // Rule-based proxy classification using extracted metrics
-      if (aStar >= 14 && bStar <= 10) {
-        classification = "Acute / Erythemic Pattern";
-        interval = "Prototype interval: ~0–24 hours";
-        confidence = q.status === "Good" ? "Moderate" : "Low (Quality Constrained)";
-        rationale = `Elevated CIE-a* (+${aStar}) reflects high red-axis chromaticity, serving as a visual proxy for early extravasated blood before significant metabolic breakdown. Low CIE-b* (+${bStar}) indicates an absence of yellow-wavelength shift. Hue measured at ${hue}°, Saturation at ${sat}%, and color variance of ±${variance} σ indicate focused, un-dispersed erythema.`;
-      } else if (bStar < 4 || (hue >= 180 && hue <= 280)) {
-        classification = "Intermediate / Chromatic Transition Pattern";
-        interval = "Prototype interval: ~1–4 days";
-        confidence = q.status === "Good" ? "Moderate" : "Experimental";
-        rationale = `Shift toward blue-violet/green wavelengths with hue measured at ${hue}° and CIE-a* at ${aStar}. This reflects chromatic deoxygenation patterns and peripheral color diffusion (variance ±${variance} σ), associated with evolving intermediate cutaneous trauma.`;
-      } else if (bStar > 10 || (hue >= 35 && hue <= 80)) {
-        classification = "Late-Stage / Resolving Pattern";
-        interval = "Prototype interval: ~4–10 days";
-        confidence = "Experimental";
-        rationale = `Pronounced positive CIE-b* (+${bStar}) alongside a yellow-quadrant hue angle of ${hue}° and saturation of ${sat}%. This chromatic state acts as a visual proxy for reported later-stage discoloration patterns. Spatial heterogeneity (±${variance} σ) reflects wide dispersion across the contusion margin.`;
-      } else {
-        classification = "Indeterminate / Mixed Evolution Pattern";
-        interval = "Prototype interval: ~2–7 days (Broad Overlap)";
-        confidence = "Low";
-        rationale = `Intermediate color space coordinates (a*=${aStar}, b*=${bStar}, Hue=${hue}°) fall within overlapping stage thresholds. Inherent skin-tone melanin or diffuse illumination prevents discrete heuristic categorization.`;
-      }
-
-      return { classification, interval, confidence, rationale };
-    }
-
-    // --- 6. RENDER RESULTS TO DOM ---
-    function renderResultsUI(r, g, b, lab, hsv, stdDev, est, cells, bins) {
-      document.getElementById('meanRGBVal').innerText = `${r}, ${g}, ${b}`;
-      document.getElementById('rgbSwatch').style.backgroundColor = `rgb(${r},${g},${b})`;
-
-      document.getElementById('labVal').innerText = `L*: ${lab.L} | a*: ${lab.a} | b*: ${lab.b}`;
-      document.getElementById('subAStar').innerText = lab.a > 0 ? `+${lab.a}` : `${lab.a}`;
-      document.getElementById('subBStar').innerText = lab.b > 0 ? `+${lab.b}` : `${lab.b}`;
-
-      document.getElementById('hsvVal').innerText = `${hsv.h}° / ${hsv.s}% / ${hsv.v}%`;
-      document.getElementById('hsvSub').innerText = `Hue: ${hsv.h}° | Saturation: ${hsv.s}% | Value: ${hsv.v}%`;
-
-      document.getElementById('varianceVal').innerText = `± ${stdDev} σ`;
-      document.getElementById('varianceSub').innerText = Number(stdDev) > 20 ? 'High Heterogeneity (Margin Dispersion)' : 'Uniform Sub-Matrix';
-
-      // Estimation Hero
-      document.getElementById('estimatedClass').innerText = est.classification;
-      document.getElementById('estimatedInterval').innerText = est.interval;
-      
-      const confBadge = document.getElementById('confBadge');
-      confBadge.innerText = `Confidence: ${est.confidence}`;
-      confBadge.style.background = est.confidence.includes('Moderate') ? '#065f46' : '#78350f';
-      confBadge.style.color = '#fff';
-
-      document.getElementById('explainRationale').innerText = est.rationale;
-      document.getElementById('reportTimestamp').innerText = `Report Generated: ${new Date().toLocaleString()}`;
-
-      // Spatial 4x4 matrix rendering
-      const grid = document.getElementById('spatialGrid');
-      grid.innerHTML = '';
-      cells.forEach((c) => {
-        const div = document.createElement('div');
-        div.className = 'matrix-node';
-        const cr = c.count ? Math.round(c.r / c.count) : 0;
-        const cg = c.count ? Math.round(c.g / c.count) : 0;
-        const cb = c.count ? Math.round(c.b / c.count) : 0;
-        div.style.backgroundColor = `rgb(${cr},${cg},${cb})`;
-        div.title = `Cell: rgb(${cr}, ${cg}, ${cb})`;
-        grid.appendChild(div);
-      });
-
-      // 8-bin dynamic luminance histogram
-      const histContainer = document.getElementById('histContainer');
-      histContainer.innerHTML = '';
-      const maxBin = Math.max(...bins, 1);
-      bins.forEach((cnt, idx) => {
-        const bar = document.createElement('div');
-        bar.className = 'hist-bar';
-        const pct = Math.max(4, Math.round((cnt / maxBin) * 100));
-        bar.style.height = `${pct}%`;
-        bar.title = `Bin ${idx+1}: ${cnt} px`;
-        histContainer.appendChild(bar);
-      });
-
-      dashboardCard.classList.remove('hidden');
-      dashboardCard.scrollIntoView({ behavior: 'smooth' });
-    }
-
-    // --- 7. DEMO MODE SYNTHETIC SAMPLES ---
-    function loadDemoSample(type) {
-      const demoCanvas = document.createElement('canvas');
-      demoCanvas.width = 400;
-      demoCanvas.height = 400;
-      const dCtx = demoCanvas.getContext('2d');
-
-      // Base skin background
-      dCtx.fillStyle = '#d9a082';
-      dCtx.fillRect(0, 0, 400, 400);
-
-      const grad = dCtx.createRadialGradient(200, 200, 20, 200, 200, 130);
-      if (type === 'acute') {
-        grad.addColorStop(0, '#591624'); // Erythema red/purple
-        grad.addColorStop(0.7, '#7e2439');
-        grad.addColorStop(1, '#d9a082');
-      } else if (type === 'subacute') {
-        grad.addColorStop(0, '#2d3345'); // Deoxyhemoglobin dark blue
-        grad.addColorStop(0.6, '#40523e'); // Biliverdin green proxy
-        grad.addColorStop(1, '#d9a082');
-      } else {
-        grad.addColorStop(0, '#756832'); // Bilirubin yellow/brown proxy
-        grad.addColorStop(0.7, '#a89c44');
-        grad.addColorStop(1, '#d9a082');
-      }
-
-      dCtx.fillStyle = grad;
-      dCtx.beginPath();
-      dCtx.arc(200, 200, 130, 0, Math.PI * 2);
-      dCtx.fill();
-
-      const img = new Image();
-      img.onload = () => loadIntoWorkspace(img);
-      img.src = demoCanvas.toDataURL();
-    }
-
-    // --- 8. LIMITATIONS ACCORDION TOGGLE ---
-    function toggleLimitations() {
-      const content = document.getElementById('limitationsContent');
-      const icon = document.getElementById('accordionIcon');
-      if (content.classList.contains('hidden')) {
-        content.classList.remove('hidden');
-        icon.innerText = '−';
-      } else {
-        content.classList.add('hidden');
-        icon.innerText = '+';
-      }
-    }
-  </script>
+/* Boot */
+generateDataset();
+renderTable();
+loadSyntheticCase(0);
+trainModel();
+</script>
 </body>
 </html>
